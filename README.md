@@ -13,8 +13,11 @@ Nền tảng đặt xe dựa trên kiến trúc microservices được xây dự
 - [API Endpoints](#api-endpoints)
 - [Truy cập Database](#truy-cập-database)
 - [Kiểm thử API](#kiểm-thử-api)
+- [Proof giao tiếp giữa các service](#proof-giao-tiếp-giữa-các-service)
 - [Xử lý Sự cố](#xử-lý-sự-cố)
 - [Quy trình Phát triển](#quy-trình-phát-triển)
+- [Công nghệ Sử dụng](#công-nghệ-sử-dụng)
+- [Tính năng Dự án](#tính-năng-dự-án)
 
 ## Tổng quan Hệ thống
 
@@ -57,10 +60,16 @@ UIT-Go là hệ thống đặt xe microservices toàn diện, triển khai các 
 
 Dự án có các Architecture Decision Records chi tiết:
 
-- **[ADR-001: Redis cho Geospatial](docs/ADR/001-redis-vs-dynamodb-for-geospatial.md)** - Tại sao chọn Redis thay vì DynamoDB
-- **[ADR-002: gRPC cho Location Updates](docs/ADR/002-grpc-vs-rest-for-location-updates.md)** - Tại sao chọn gRPC thay vì REST
-- **[ADR-003: REST cho CRUD Operations](docs/ADR/003-rest-vs-grpc-for-crud-operations.md)** - Khi nào dùng REST vs gRPC
-- **[ADR-004: RabbitMQ cho Async Messaging](docs/ADR/004-rabbitmq-vs-kafka-for-async-messaging.md)** - Tại sao chọn RabbitMQ thay vì Kafka
+- **[ADR-001: Redis cho Geospatial](docs/ADR/001-redis-vs-dynamodb-for-geospatial.md)** -
+- **[ADR-002: gRPC cho Location Updates](docs/ADR/002-grpc-vs-rest-for-location-updates.md)**
+- **[ADR-003: REST cho CRUD Operations](docs/ADR/003-rest-vs-grpc-for-crud-operations.md)**
+- **[ADR-004: RabbitMQ cho Async Messaging](docs/ADR/004-rabbitmq-vs-kafka-for-async-messaging.md)**
+- **[ADR-005: Geographic Sharding vs Hash-based Sharding cho Trip Database](docs/ADR/005-geographic-sharding-vs-hash-sharding.md)**
+- **[ADR-006: Redis Read Replicas vs Redis Cluster cho Driver Location Scaling](docs/ADR/006-redis-replicas-vs-cluster.md)**
+- **[ADR-007: HPA vs VPA cho Kubernetes Autoscaling](docs/ADR/007-hpa-vs-vpa-autoscaling.md)**
+- **[ADR-008: Linkerd vs Istio cho Service Mesh](docs/ADR/008-linkerd-vs-istio.md)**
+- **[ADR-009: Resilience4j vs Hystrix cho Circuit Breaker Pattern](docs/ADR/009-resilience4j-vs-hystrix.md)**
+- **[ADR-010: k6 vs JMeter cho Load Testing](docs/ADR/010-k6-vs-jmeter.md)**
 
 ## Yêu cầu Cài đặt
 
@@ -93,68 +102,46 @@ uit-go/
 │   │   ├── src/
 │   │   ├── pom.xml
 │   │   ├── Dockerfile
-│   │   └── mvnw/mvnw.cmd
+│   │   └── mvnw
 │   ├── user-service/       # Quản lý người dùng (Port 8081)
-│   │   ├── src/main/java/com/example/user_service/
-│   │   │   ├── controller/  # REST controllers
-│   │   │   ├── service/     # Business logic
-│   │   │   ├── repository/  # Data access
-│   │   │   ├── entity/      # JPA entities
-│   │   │   ├── jwt/         # JWT authentication
-│   │   │   └── config/      # Security & CORS config
+│   │   ├── src/
 │   │   ├── pom.xml
-│   │   └── Dockerfile
+│   │   ├── Dockerfile
+│   │   └── mvnw
 │   ├── trip-service/       # Quản lý chuyến đi (Port 8082)
-│   │   ├── src/main/java/com/example/trip_service/
-│   │   │   ├── controller/  # REST controllers
-│   │   │   ├── service/     # Business logic
-│   │   │   ├── repository/  # Multi-datasource (VN/TH sharding)
-│   │   │   ├── entity/      # JPA entities
-│   │   │   ├── config/      # OpenFeign clients, RabbitMQ, DB routing
-│   │   │   └── client/      # OpenFeign interfaces
+│   │   ├── src/
 │   │   ├── pom.xml
-│   │   └── Dockerfile
+│   │   ├── Dockerfile
+│   │   └── mvnw
 │   ├── driver-service/     # Quản lý tài xế (Port 8083, gRPC: 9092)
 │   │   ├── src/main/
-│   │   │   ├── java/com/example/driver_service/
-│   │   │   │   ├── controller/  # REST controllers
-│   │   │   │   ├── service/     # Business logic, Redis Geo
-│   │   │   │   ├── grpc/        # gRPC service implementation
-│   │   │   │   ├── listener/    # RabbitMQ listener
-│   │   │   │   └── config/      # Redis, gRPC, RabbitMQ config
-│   │   │   └── proto/       # Protocol Buffer definitions
+│   │   │   ├── java/       # Business logic, Redis Geo, gRPC
+│   │   │   └── proto/      # Protocol Buffer definitions
 │   │   ├── pom.xml
-│   │   └── Dockerfile
+│   │   ├── Dockerfile
+│   │   └── mvnw
 │   └── driver-simulator/   # Mô phỏng vị trí (Port 8084)
-│       ├── src/main/java/com/example/driver_simulator/
-│       │   ├── controller/  # Simulator REST API
-│       │   ├── simulate/    # Path generation logic
-│       │   └── config/      # gRPC client config
+│       ├── src/
 │       ├── pom.xml
-│       └── Dockerfile
+│       ├── Dockerfile
+│       └── mvnw
 ├── infra/
 │   ├── docker-compose.yml  # Orchestration hoàn chỉnh
-│   └── k8s/               # Kubernetes deployment files (optional)
-├── schema/                 # Database initialization scripts
+│   ├── k8s/               # Kubernetes deployment files
+│   └── terraform/         # Infrastructure as Code
+├── schema/                # Database initialization scripts
 │   ├── user-schema.sql
 │   └── trip-schema.sql
-├── linux-run/              # Scripts tự động hóa cho macOS/Linux
-│   ├── start.sh           # Khởi động nhanh tất cả services
-│   └── stop.sh            # Dừng tất cả containers
-├── win-run/                # Scripts tự động hóa cho Windows
+├── linux-run/             # Scripts tự động hóa cho macOS/Linux
+│   ├── start.sh          # Khởi động nhanh tất cả services
+│   └── stop.sh           # Dừng tất cả containers
+├── win-run/               # Scripts tự động hóa cho Windows
 │   ├── rebuild-all.bat
-│   ├── restart-docker.bat
-│   └── demo-service-integration.bat
-└── docs/                   # Tài liệu chi tiết
-    ├── ARCHITECTURE.md     # Kiến trúc hệ thống (Tiếng Việt)
-    ├── ADR/               # Architecture Decision Records
-    │   ├── 001-redis-vs-dynamodb-for-geospatial.md
-    │   ├── 002-grpc-vs-rest-for-location-updates.md
-    │   ├── 003-rest-vs-grpc-for-crud-operations.md
-    │   └── 004-rabbitmq-vs-kafka-for-async-messaging.md
-    └── testing-guide/
-        ├── API_ENDPOINTS.md
-        └── redis-grpc-testing-commands.md
+│   └── restart-docker.bat
+└── docs/                  # Tài liệu chi tiết
+    ├── ARCHITECTURE.md    # Kiến trúc hệ thống
+    ├── ADR/              # Architecture Decision Records
+    └── testing-guide/    # Hướng dẫn kiểm thử
 ```
 
 ## Cài đặt
@@ -1937,14 +1924,3 @@ Script này sẽ:
 - Kubernetes deployment
 - CI/CD pipeline (GitHub Actions)
 - Load testing và performance optimization
-
-## Tài liệu Bổ sung
-
-### Documentation
-
-- **[Tổng quan Kiến trúc](/docs/ARCHITECTURE.md)** - Chi tiết thiết kế hệ thống
-- **[Redis & gRPC Commands](docs/testing-guide/redis-grpc-testing-commands.md)** - Testing utilities
-- **[ADR-001: Redis cho Geospatial](/docs/ADR/001-redis-vs-dynamodb-for-geospatial.md)** - Quyết định kiến trúc
-- **[ADR-002: gRPC cho Location Updates](/docs/ADR/002-grpc-vs-rest-for-location-updates.md)** - Communication protocol
-- **[ADR-003: REST cho CRUD](/docs/ADR/003-rest-vs-grpc-for-crud-operations.md)** - API design choices
-- **[ADR-004: RabbitMQ cho Messaging](/docs/ADR/004-rabbitmq-vs-kafka-for-async-messaging.md)** - Message broker selection

@@ -401,6 +401,8 @@ export let options = {
 | **Linkerd** (vs Istio) | Simplicity, low overhead | Advanced features | ✅ Worth it for learning |
 | **HPA** (vs VPA) | Horizontal scaling | Cold start time | ✅ Worth it |
 
+---
+
 ## 3. TỔNG HỢP CÁC QUYẾT ĐỊNH THIẾT KẾ VÀ TRADE-OFF
 
 ### 3.1. Quyết định 1: Redis cho Geospatial Queries
@@ -409,7 +411,7 @@ export let options = {
 
 #### Bối cảnh
 
-Hệ thống cần tìm kiếm tài xế gần vị trí hành khách với độ trễ dưới 100ms và xử lý 1,000+ tài xế đồng thời.
+Hệ thống cần tìm kiếm tài xế gần vị trí hành khách với độ trễ dưới 100ms và xử lý 10,000+ tài xế đồng thời.
 
 #### Các phương án đã cân nhắc
 
@@ -545,6 +547,12 @@ Các operations như tạo chuyến đi, đăng ký user, xem lịch sử không
 - Swagger/OpenAPI cho documentation
 - Nhiều tools hỗ trợ (monitoring, testing)
 
+**Debugging dễ dàng:**
+
+- JSON human-readable
+- Browser DevTools
+- Log dễ đọc
+
 #### Khi nào dùng gRPC vs REST
 
 | Use Case                               | Protocol   | Lý do                           |
@@ -585,6 +593,26 @@ Trip Service cần gửi thông báo chuyến đi mới cho tài xế gần khu 
 - Message rate: **0.5-5 msg/s** (RabbitMQ: 20K msg/s capacity)
 - Kafka overkill cho throughput này (Kafka: 100K+ msg/s)
 
+**Đơn giản và dễ sử dụng:**
+
+**RabbitMQ:**
+
+```java
+@RabbitListener(queues = "trip.notification.queue")
+public void handleTripNotification(TripNotificationRequest notification) {
+    // Process notification - đơn giản!
+}
+```
+
+**Kafka (phức tạp hơn):**
+
+```java
+@KafkaListener(topics = "trip.notification", groupId = "driver-service")
+public void handleTripNotification(ConsumerRecord<String, TripNotificationRequest> record) {
+    // Phải handle offset management, partition assignment, rebalancing
+}
+```
+
 **Resource usage thấp:**
 
 | Metric       | RabbitMQ   | Kafka       |
@@ -602,6 +630,13 @@ Trip Service cần gửi thông báo chuyến đi mới cho tài xế gần khu 
 | Retry Mechanism    | ✅ Auto retry     | ❌ None        | ❌ Manual   |
 | Dead Letter Queue  | ✅ Built-in       | ❌ None        | ❌ None     |
 
+**Management UI mạnh mẽ:**
+
+- Web UI tại http://localhost:15672
+- Monitor queue depth, message rates, connections
+- Publish test messages trực tiếp từ UI
+- Visual debugging cho message flow
+
 #### Trade-offs đã chấp nhận
 
 | Ưu điểm                | Nhược điểm                        | Biện pháp giảm thiểu                 |
@@ -617,6 +652,12 @@ Trip Service cần gửi thông báo chuyến đi mới cho tài xế gần khu 
 - Resource usage cao (500-1000 MB RAM vs 150-200 MB)
 - Không cần event replay (thông báo chỉ có giá trị 15 giây)
 - Operational complexity cao hơn nhiều
+
+**Tại sao không chọn Redis Pub/Sub:**
+
+- Thiếu message persistence (nếu subscriber offline → message mất)
+- Không có ACK/retry mechanism
+- Không phù hợp cho critical notifications
 
 #### Kết quả đạt được
 
@@ -928,6 +969,13 @@ Microservices dễ gặp cascading failures: Driver Service down → Trip Servic
 - Fallback method tự động được gọi khi circuit open
 - Graceful degradation với empty list hoặc cached data
 
+**Configuration in application.yml:**
+
+- failureRateThreshold: 50% (Open if 50% failed)
+- waitDurationInOpenState: 10s (Wait before HALF_OPEN)
+- slidingWindowSize: 10 (Last 10 calls)
+- Retry: maxAttempts 3, exponential backoff (1s, 2s, 4s)
+
 #### Trade-offs đã chấp nhận
 
 | Ưu điểm                        | Nhược điểm                  | Biện pháp giảm thiểu                          |
@@ -1011,6 +1059,13 @@ Microservices cần load testing để validate performance (< 100ms latency, 10
 - Output formats: JSON, InfluxDB, Prometheus, Grafana Cloud
 - Exit codes: 0 (pass), 99 (fail) → Perfect for CI/CD pipelines
 
+**Thresholds and Assertions:**
+
+- http_req_duration: p(95)<200ms, p(99)<500ms
+- http_req_failed: rate<1% errors
+- http_reqs: rate>100 RPS
+- Auto-fail test if thresholds not met
+
 #### Trade-offs đã chấp nhận
 
 | Ưu điểm                    | Nhược điểm                  | Biện pháp giảm thiểu                  |
@@ -1026,6 +1081,18 @@ Microservices cần load testing để validate performance (< 100ms latency, 10
 - Resource heavy (15-20x heavier: 1.5GB vs 100MB)
 - Slow startup (5-10s JVM warmup vs < 1s)
 - Complex for simple tests (must use GUI)
+
+**Tại sao không chọn Gatling:**
+
+- Scala learning curve (team doesn't know Scala)
+- JVM dependency (longer startup)
+- Smaller ecosystem
+
+**Tại sao không chọn Locust:**
+
+- Python performance limits (GIL, max ~1000 users single process)
+- Results aggregation manual
+- Distributed mode complexity
 
 #### Kết quả đạt được
 
@@ -1504,13 +1571,3 @@ Dự án UIT-Go đã thành công xây dựng một nền tảng đặt xe micro
 
 Hệ thống hiện tại đã sẵn sàng cho demo và có foundation tốt để mở rộng thành production-ready platform trong tương lai.
 
----
-
-**Tài liệu tham khảo:**
-
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md) - Kiến trúc chi tiết
-- [ADR-001](docs/ADR/001-redis-vs-dynamodb-for-geospatial.md) - Redis vs DynamoDB
-- [ADR-002](docs/ADR/002-grpc-vs-rest-for-location-updates.md) - gRPC vs REST
-- [ADR-003](docs/ADR/003-rest-vs-grpc-for-crud-operations.md) - REST vs gRPC cho CRUD
-- [ADR-004](docs/ADR/004-rabbitmq-vs-kafka-for-async-messaging.md) - RabbitMQ vs Kafka
-- [README.md](README.md) - Setup và API documentation
