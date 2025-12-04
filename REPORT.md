@@ -416,7 +416,7 @@ export let options = {
 * Create trip in Vietnam
 ![Create Trip Vietnam](./docs/test/images/trip-vn.png)
 * Query Vietnam database
-![Query Vietnam DB](./docs/test/images/vn-db-change.png)
+![Query Vietnam DB](./docs/test/images/vn-db.png)
 * Create trip in Thailand
 ![Create Trip Thailand](./docs/test/images/trip-th.png)
 * Query Thailand database
