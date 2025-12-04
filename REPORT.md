@@ -402,6 +402,43 @@ export let options = {
 | **HPA** (vs VPA) | Horizontal scaling | Cold start time | ✅ Worth it |
 
 ## 2.9. Một số hình ảnh
+### 2.9.1 RabbitMQ Execution
+* Create trip script logging
+![Run Create Trip](./docs/test/images/create-trip-rabbitmq.png)
+
+* Trip service logging
+![Trip Service Logs](./docs/test/images/trip-service-rabbitmq.png)
+
+* Driver service logging
+![Driver Service Logs](./docs/test/images/driver-service-rabbitmq.png)
+
+### 2.9.2 Database Sharding
+* Create trip in Vietnam
+![Create Trip Vietnam](./docs/test/images/trip-vn.png)
+* Query Vietnam database
+![Query Vietnam DB](./docs/test/images/vn-db-change.png)
+* Create trip in Thailand
+![Create Trip Thailand](./docs/test/images/trip-th.png)
+* Query Thailand database
+![Query Thailand DB](./docs/test/images/th-db.png)
+
+### 2.9.3 Redis Read Replicas
+* Test execution logging
+![Redis Replica Test Logs](./docs/test/logs/test-redis-replica.txt)
+
+### 2.9.4 Circuit Breaker
+* Test execution logging
+![Circuit Breaker Test Logs](./docs/test/logs/test-circuit-breaker.txt)
+
+### 2.9.5 K8s Horizontal Pod Autoscaler
+* HPA scaling up
+![HPA Scaling Up](./docs/test/videos/hpa-test.mp4)
+
+### 2.9.6 Linkerd Service Mesh
+![Service to Service Communication]([place-holder])
+
+### 2.9.7 k6 Load Testing
+![k6 Load Testing Results]([place-holder])
 
 ---
 
