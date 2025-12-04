@@ -401,6 +401,7 @@ export let options = {
 | **Linkerd** (vs Istio) | Simplicity, low overhead | Advanced features | ✅ Worth it for learning |
 | **HPA** (vs VPA) | Horizontal scaling | Cold start time | ✅ Worth it |
 
+<<<<<<< HEAD
 ## 2.9. Một số hình ảnh
 ### 2.9.1 RabbitMQ Execution
 * Create trip script logging
@@ -439,6 +440,8 @@ export let options = {
 ### 2.9.7 k6 Load Testing
 ![k6 Load Testing Results]([place-holder])
 
+=======
+>>>>>>> 65204a5f208fb6bb1a2a9132e18cadd7d9733f0c
 ---
 
 ## 3. TỔNG HỢP CÁC QUYẾT ĐỊNH THIẾT KẾ VÀ TRADE-OFF
@@ -877,6 +880,15 @@ Microservices cần tự động scale theo traffic biến động (normal 100 r
 - Unpredictable behavior (constant pod churn)
 - Not suitable for stateless services
 
+<<<<<<< HEAD
+=======
+**Tại sao không chọn Fixed Replicas:**
+
+- Wastes resources during low traffic (80% idle)
+- Insufficient during peak (overload)
+- Requires manual intervention
+
+>>>>>>> 65204a5f208fb6bb1a2a9132e18cadd7d9733f0c
 #### Kết quả đạt được
 
 **HPA Configuration:**
@@ -891,7 +903,11 @@ Microservices cần tự động scale theo traffic biến động (normal 100 r
 - 100 req/s → 2 pods (stable)
 - 1000 req/s → 6 pods (scaled in 45s)
 - Back to 100 req/s → 2 pods (after 5min)
+<<<<<<< HEAD
 - P95 latency maintained < 1000ms during scaling
+=======
+- P95 latency maintained < 100ms during scaling
+>>>>>>> 65204a5f208fb6bb1a2a9132e18cadd7d9733f0c
 
 ---
 
@@ -960,7 +976,11 @@ Microservices architecture cần observability (metrics, tracing), security (mTL
 #### Kết quả đạt được
 
 - **Security:** 100% internal traffic encrypted with mTLS
+<<<<<<< HEAD
 - **Performance:** P99 latency overhead only 50ms
+=======
+- **Performance:** P99 latency overhead only 5ms
+>>>>>>> 65204a5f208fb6bb1a2a9132e18cadd7d9733f0c
 - **Resource usage:** ~215MB total (acceptable for laptop)
 - **Observability:** Real-time service graph, success rates, latencies
 
@@ -995,6 +1015,15 @@ Microservices dễ gặp cascading failures: Driver Service down → Trip Servic
 - Resilience4j: ~1MB (core + Vavr), Pure Java, functional
 - Hystrix: ~3MB (RxJava, Archaius, Servo), Heavy dependencies
 
+<<<<<<< HEAD
+=======
+**Better Spring Boot Integration:**
+
+- Simple annotation-based: @CircuitBreaker, @Retry
+- Fallback method tự động được gọi khi circuit open
+- Graceful degradation với empty list hoặc cached data
+
+>>>>>>> 65204a5f208fb6bb1a2a9132e18cadd7d9733f0c
 **Configuration in application.yml:**
 
 - failureRateThreshold: 50% (Open if 50% failed)
@@ -1018,6 +1047,15 @@ Microservices dễ gặp cascading failures: Driver Service down → Trip Servic
 - Heavier dependencies (RxJava 1.x, Archaius)
 - Complex configuration (20+ properties)
 
+<<<<<<< HEAD
+=======
+**Tại sao không chọn Service Mesh Circuit Breaker:**
+
+- Coarse-grained (entire service, not per-method)
+- Cannot access application context (no cached fallback)
+- Complementary, not replacement (use both together)
+
+>>>>>>> 65204a5f208fb6bb1a2a9132e18cadd7d9733f0c
 #### Kết quả đạt được
 
 **Failure Simulation:**
@@ -1079,6 +1117,16 @@ Microservices cần load testing để validate performance (< 100ms latency, 10
 - Output formats: JSON, InfluxDB, Prometheus, Grafana Cloud
 - Exit codes: 0 (pass), 99 (fail) → Perfect for CI/CD pipelines
 
+<<<<<<< HEAD
+=======
+**Thresholds and Assertions:**
+
+- http_req_duration: p(95)<200ms, p(99)<500ms
+- http_req_failed: rate<1% errors
+- http_reqs: rate>100 RPS
+- Auto-fail test if thresholds not met
+
+>>>>>>> 65204a5f208fb6bb1a2a9132e18cadd7d9733f0c
 #### Trade-offs đã chấp nhận
 
 | Ưu điểm                    | Nhược điểm                  | Biện pháp giảm thiểu                  |
@@ -1095,6 +1143,21 @@ Microservices cần load testing để validate performance (< 100ms latency, 10
 - Slow startup (5-10s JVM warmup vs < 1s)
 - Complex for simple tests (must use GUI)
 
+<<<<<<< HEAD
+=======
+**Tại sao không chọn Gatling:**
+
+- Scala learning curve (team doesn't know Scala)
+- JVM dependency (longer startup)
+- Smaller ecosystem
+
+**Tại sao không chọn Locust:**
+
+- Python performance limits (GIL, max ~1000 users single process)
+- Results aggregation manual
+- Distributed mode complexity
+
+>>>>>>> 65204a5f208fb6bb1a2a9132e18cadd7d9733f0c
 #### Kết quả đạt được
 
 **API Gateway Load Test:**
