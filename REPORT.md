@@ -401,6 +401,8 @@ export let options = {
 | **Linkerd** (vs Istio) | Simplicity, low overhead | Advanced features | ✅ Worth it for learning |
 | **HPA** (vs VPA) | Horizontal scaling | Cold start time | ✅ Worth it |
 
+## 2.9. Một số hình ảnh
+
 ---
 
 ## 3. TỔNG HỢP CÁC QUYẾT ĐỊNH THIẾT KẾ VÀ TRADE-OFF
