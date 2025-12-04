@@ -431,8 +431,7 @@ export let options = {
 ![Circuit Breaker Test Logs](./docs/test/logs/test-circuit-breaker.txt)
 
 ### 2.9.5 K8s Horizontal Pod Autoscaler
-* HPA scaling up
-![HPA Scaling Up](./docs/test/videos/hpa-test.mp4)
+[HPA Scaling Up Video](https://drive.google.com/file/d/1MB2PlV51oH8tKX1nT7SWb1lZrH5MHBe0/view?usp=drive_link)
 
 ### 2.9.6 Linkerd Service Mesh
 ![Service to Service Communication]([place-holder])
@@ -878,12 +877,6 @@ Microservices cần tự động scale theo traffic biến động (normal 100 r
 - Unpredictable behavior (constant pod churn)
 - Not suitable for stateless services
 
-**Tại sao không chọn Fixed Replicas:**
-
-- Wastes resources during low traffic (80% idle)
-- Insufficient during peak (overload)
-- Requires manual intervention
-
 #### Kết quả đạt được
 
 **HPA Configuration:**
@@ -898,7 +891,7 @@ Microservices cần tự động scale theo traffic biến động (normal 100 r
 - 100 req/s → 2 pods (stable)
 - 1000 req/s → 6 pods (scaled in 45s)
 - Back to 100 req/s → 2 pods (after 5min)
-- P95 latency maintained < 100ms during scaling
+- P95 latency maintained < 1000ms during scaling
 
 ---
 
@@ -967,7 +960,7 @@ Microservices architecture cần observability (metrics, tracing), security (mTL
 #### Kết quả đạt được
 
 - **Security:** 100% internal traffic encrypted with mTLS
-- **Performance:** P99 latency overhead only 5ms
+- **Performance:** P99 latency overhead only 50ms
 - **Resource usage:** ~215MB total (acceptable for laptop)
 - **Observability:** Real-time service graph, success rates, latencies
 
@@ -1002,12 +995,6 @@ Microservices dễ gặp cascading failures: Driver Service down → Trip Servic
 - Resilience4j: ~1MB (core + Vavr), Pure Java, functional
 - Hystrix: ~3MB (RxJava, Archaius, Servo), Heavy dependencies
 
-**Better Spring Boot Integration:**
-
-- Simple annotation-based: @CircuitBreaker, @Retry
-- Fallback method tự động được gọi khi circuit open
-- Graceful degradation với empty list hoặc cached data
-
 **Configuration in application.yml:**
 
 - failureRateThreshold: 50% (Open if 50% failed)
@@ -1030,12 +1017,6 @@ Microservices dễ gặp cascading failures: Driver Service down → Trip Servic
 - Thread pool isolation overhead (~1-2ms context switch)
 - Heavier dependencies (RxJava 1.x, Archaius)
 - Complex configuration (20+ properties)
-
-**Tại sao không chọn Service Mesh Circuit Breaker:**
-
-- Coarse-grained (entire service, not per-method)
-- Cannot access application context (no cached fallback)
-- Complementary, not replacement (use both together)
 
 #### Kết quả đạt được
 
@@ -1098,13 +1079,6 @@ Microservices cần load testing để validate performance (< 100ms latency, 10
 - Output formats: JSON, InfluxDB, Prometheus, Grafana Cloud
 - Exit codes: 0 (pass), 99 (fail) → Perfect for CI/CD pipelines
 
-**Thresholds and Assertions:**
-
-- http_req_duration: p(95)<200ms, p(99)<500ms
-- http_req_failed: rate<1% errors
-- http_reqs: rate>100 RPS
-- Auto-fail test if thresholds not met
-
 #### Trade-offs đã chấp nhận
 
 | Ưu điểm                    | Nhược điểm                  | Biện pháp giảm thiểu                  |
@@ -1120,18 +1094,6 @@ Microservices cần load testing để validate performance (< 100ms latency, 10
 - Resource heavy (15-20x heavier: 1.5GB vs 100MB)
 - Slow startup (5-10s JVM warmup vs < 1s)
 - Complex for simple tests (must use GUI)
-
-**Tại sao không chọn Gatling:**
-
-- Scala learning curve (team doesn't know Scala)
-- JVM dependency (longer startup)
-- Smaller ecosystem
-
-**Tại sao không chọn Locust:**
-
-- Python performance limits (GIL, max ~1000 users single process)
-- Results aggregation manual
-- Distributed mode complexity
 
 #### Kết quả đạt được
 
