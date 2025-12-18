@@ -3,12 +3,13 @@ kind: Deployment
 metadata:
   name: trip-service
 spec:
-  replicas: 1
   selector:
     matchLabels:
       app: trip-service
   template:
     metadata:
+      annotations:
+        linkerd.io/inject: enabled
       labels:
         app: trip-service
     spec:
