@@ -9,6 +9,8 @@ resource "kubernetes_deployment" "user_service" {
     namespace = kubernetes_namespace.uit_go.metadata[0].name
   }
 
+  wait_for_rollout = false
+
   spec {
     replicas = 1
 
@@ -26,9 +28,16 @@ resource "kubernetes_deployment" "user_service" {
       }
 
       spec {
+        init_container {
+          name  = "wait-for-db"
+          image = "busybox:1.28"
+          command = ["sh", "-c", "until nc -z user-service-db 5432; do echo waiting for db; sleep 2; done"]
+        }
+
         container {
           name  = "user-service"
           image = "${aws_ecr_repository.services["user-service"].repository_url}:latest"
+          image_pull_policy = "Always"
 
           port {
             container_port = 8081
@@ -80,8 +89,9 @@ resource "kubernetes_deployment" "user_service" {
               path = "/actuator/health"
               port = 8081
             }
-            initial_delay_seconds = 60
+            initial_delay_seconds = 120
             period_seconds        = 10
+            failure_threshold     = 3
           }
 
           readiness_probe {
@@ -89,12 +99,18 @@ resource "kubernetes_deployment" "user_service" {
               path = "/actuator/health"
               port = 8081
             }
-            initial_delay_seconds = 30
+            initial_delay_seconds = 60
             period_seconds        = 5
+            failure_threshold     = 3
           }
         }
       }
     }
+  }
+
+  timeouts {
+    create = "10m"
+    update = "10m"
   }
 
   depends_on = [
@@ -130,6 +146,8 @@ resource "kubernetes_deployment" "trip_service" {
     namespace = kubernetes_namespace.uit_go.metadata[0].name
   }
 
+  wait_for_rollout = false
+
   spec {
     replicas = 1
 
@@ -147,9 +165,24 @@ resource "kubernetes_deployment" "trip_service" {
       }
 
       spec {
+        termination_grace_period_seconds = 10
+
+        init_container {
+          name  = "wait-for-db-vn"
+          image = "busybox:1.28"
+          command = ["sh", "-c", "until nc -z trip-service-db-vn 5432; do echo waiting for db; sleep 2; done"]
+        }
+
+        init_container {
+          name  = "wait-for-rabbitmq"
+          image = "busybox:1.28"
+          command = ["sh", "-c", "until nc -z rabbitmq 5672; do echo waiting for rabbitmq; sleep 2; done"]
+        }
+
         container {
           name  = "trip-service"
           image = "${aws_ecr_repository.services["trip-service"].repository_url}:latest"
+          image_pull_policy = "Always"
 
           port {
             container_port = 8082
@@ -211,8 +244,9 @@ resource "kubernetes_deployment" "trip_service" {
               path = "/actuator/health"
               port = 8082
             }
-            initial_delay_seconds = 60
+            initial_delay_seconds = 120
             period_seconds        = 10
+            failure_threshold     = 3
           }
 
           readiness_probe {
@@ -220,12 +254,18 @@ resource "kubernetes_deployment" "trip_service" {
               path = "/actuator/health"
               port = 8082
             }
-            initial_delay_seconds = 30
+            initial_delay_seconds = 60
             period_seconds        = 5
+            failure_threshold     = 3
           }
         }
       }
     }
+  }
+
+  timeouts {
+    create = "10m"
+    update = "10m"
   }
 
   depends_on = [
@@ -263,6 +303,8 @@ resource "kubernetes_deployment" "driver_service" {
     namespace = kubernetes_namespace.uit_go.metadata[0].name
   }
 
+  wait_for_rollout = false
+
   spec {
     replicas = 1
 
@@ -280,9 +322,24 @@ resource "kubernetes_deployment" "driver_service" {
       }
 
       spec {
+        termination_grace_period_seconds = 10
+
+        init_container {
+          name  = "wait-for-redis"
+          image = "busybox:1.28"
+          command = ["sh", "-c", "until nc -z redis-master 6379; do echo waiting for redis; sleep 2; done"]
+        }
+
+        init_container {
+          name  = "wait-for-rabbitmq"
+          image = "busybox:1.28"
+          command = ["sh", "-c", "until nc -z rabbitmq 5672; do echo waiting for rabbitmq; sleep 2; done"]
+        }
+
         container {
           name  = "driver-service"
           image = "${aws_ecr_repository.services["driver-service"].repository_url}:latest"
+          image_pull_policy = "Always"
 
           port {
             container_port = 8083
@@ -294,12 +351,12 @@ resource "kubernetes_deployment" "driver_service" {
           }
 
           env {
-            name  = "REDIS_HOST"
-            value = "redis"
+            name  = "SPRING_REDIS_HOST"
+            value = "redis-master"
           }
 
           env {
-            name  = "REDIS_PORT"
+            name  = "SPRING_REDIS_PORT"
             value = "6379"
           }
 
@@ -308,15 +365,30 @@ resource "kubernetes_deployment" "driver_service" {
             value = "rabbitmq"
           }
 
+          env {
+            name  = "MANAGEMENT_HEALTH_REDIS_ENABLED"
+            value = "false"
+          }
+
           resources {
             requests = {
+              memory = "256Mi"
+              cpu    = "100m"
+            }
+            limits = {
               memory = "512Mi"
               cpu    = "250m"
             }
-            limits = {
-              memory = "1Gi"
-              cpu    = "500m"
+          }
+
+          startup_probe {
+            http_get {
+              path = "/actuator/health"
+              port = 8083
             }
+            initial_delay_seconds = 10
+            period_seconds        = 5
+            failure_threshold     = 30
           }
 
           liveness_probe {
@@ -324,8 +396,9 @@ resource "kubernetes_deployment" "driver_service" {
               path = "/actuator/health"
               port = 8083
             }
-            initial_delay_seconds = 60
+            initial_delay_seconds = 180
             period_seconds        = 10
+            failure_threshold     = 3
           }
 
           readiness_probe {
@@ -333,12 +406,18 @@ resource "kubernetes_deployment" "driver_service" {
               path = "/actuator/health"
               port = 8083
             }
-            initial_delay_seconds = 30
+            initial_delay_seconds = 150
             period_seconds        = 5
+            failure_threshold     = 3
           }
         }
       }
     }
+  }
+
+  timeouts {
+    create = "10m"
+    update = "10m"
   }
 
   depends_on = [
@@ -367,89 +446,6 @@ resource "kubernetes_service" "driver_service" {
 }
 
 # ============================================
-# Driver Simulator
-# ============================================
-resource "kubernetes_deployment" "driver_simulator" {
-  metadata {
-    name      = "driver-simulator"
-    namespace = kubernetes_namespace.uit_go.metadata[0].name
-  }
-
-  spec {
-    replicas = 1
-
-    selector {
-      match_labels = {
-        app = "driver-simulator"
-      }
-    }
-
-    template {
-      metadata {
-        labels = {
-          app = "driver-simulator"
-        }
-      }
-
-      spec {
-        container {
-          name  = "driver-simulator"
-          image = "${aws_ecr_repository.services["driver-simulator"].repository_url}:latest"
-
-          port {
-            container_port = 8084
-          }
-
-          env {
-            name  = "SPRING_PROFILES_ACTIVE"
-            value = "default"
-          }
-
-          env {
-            name  = "DRIVER_SERVICE_URL"
-            value = "http://driver-service:8083"
-          }
-
-          resources {
-            requests = {
-              memory = "256Mi"
-              cpu    = "100m"
-            }
-            limits = {
-              memory = "512Mi"
-              cpu    = "250m"
-            }
-          }
-        }
-      }
-    }
-  }
-
-  depends_on = [
-    kubernetes_deployment.driver_service,
-    aws_ecr_repository.services
-  ]
-}
-
-resource "kubernetes_service" "driver_simulator" {
-  metadata {
-    name      = "driver-simulator"
-    namespace = kubernetes_namespace.uit_go.metadata[0].name
-  }
-
-  spec {
-    selector = {
-      app = "driver-simulator"
-    }
-
-    port {
-      port        = 8084
-      target_port = 8084
-    }
-  }
-}
-
-# ============================================
 # API Gateway
 # ============================================
 resource "kubernetes_deployment" "api_gateway" {
@@ -457,6 +453,8 @@ resource "kubernetes_deployment" "api_gateway" {
     name      = "api-gateway"
     namespace = kubernetes_namespace.uit_go.metadata[0].name
   }
+
+  wait_for_rollout = false
 
   spec {
     replicas = 1
@@ -478,6 +476,7 @@ resource "kubernetes_deployment" "api_gateway" {
         container {
           name  = "api-gateway"
           image = "${aws_ecr_repository.services["api-gateway"].repository_url}:latest"
+          image_pull_policy = "Always"
 
           port {
             container_port = 8080
@@ -519,8 +518,9 @@ resource "kubernetes_deployment" "api_gateway" {
               path = "/actuator/health/liveness"
               port = 8080
             }
-            initial_delay_seconds = 60
+            initial_delay_seconds = 120
             period_seconds        = 10
+            failure_threshold     = 3
           }
 
           readiness_probe {
@@ -528,12 +528,18 @@ resource "kubernetes_deployment" "api_gateway" {
               path = "/actuator/health/readiness"
               port = 8080
             }
-            initial_delay_seconds = 30
+            initial_delay_seconds = 60
             period_seconds        = 5
+            failure_threshold     = 3
           }
         }
       }
     }
+  }
+
+  timeouts {
+    create = "10m"
+    update = "10m"
   }
 
   depends_on = [
@@ -544,6 +550,9 @@ resource "kubernetes_deployment" "api_gateway" {
   ]
 }
 
+# ============================================
+# API Gateway - NodePort Service
+# ============================================
 resource "kubernetes_service" "api_gateway" {
   metadata {
     name      = "api-gateway"
@@ -551,6 +560,8 @@ resource "kubernetes_service" "api_gateway" {
   }
 
   spec {
+    type = "NodePort"
+    
     selector = {
       app = "api-gateway"
     }
@@ -558,45 +569,39 @@ resource "kubernetes_service" "api_gateway" {
     port {
       port        = 8080
       target_port = 8080
+      node_port   = 30080
     }
   }
 }
 
-# ============================================
-# Ingress (Load Balancer)
-# ============================================
-resource "kubernetes_ingress_v1" "api_gateway" {
-  metadata {
-    name      = "api-gateway-ingress"
-    namespace = kubernetes_namespace.uit_go.metadata[0].name
+output "api_gateway_access_instructions" {
+  value = <<-EOT
+    API Gateway NodePort Service Created on port 30080
+    
+    To access API Gateway:
+    
+    1. Get Node External IP:
+       kubectl get nodes -o wide
+    
+    2. Access via NodePort:
+       http://<NODE-EXTERNAL-IP>:30080
+    
+    3. Or use kubectl port-forward (recommended):
+       kubectl port-forward -n uit-go svc/api-gateway 8080:8080
+       Then access: http://localhost:8080
+    
+    3. Test Health:
+       curl http://localhost:8080/actuator/health
+  EOT
+  description = "Instructions to access API Gateway"
+}
 
-    annotations = {
-      "kubernetes.io/ingress.class"               = "alb"
-      "alb.ingress.kubernetes.io/scheme"          = "internet-facing"
-      "alb.ingress.kubernetes.io/target-type"     = "ip"
-      "alb.ingress.kubernetes.io/healthcheck-path" = "/actuator/health"
-    }
-  }
+output "api_gateway_nodeport" {
+  value       = 30080
+  description = "NodePort number for API Gateway"
+}
 
-  spec {
-    rule {
-      http {
-        path {
-          path      = "/"
-          path_type = "Prefix"
-
-          backend {
-            service {
-              name = kubernetes_service.api_gateway.metadata[0].name
-              port {
-                number = 8080
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-
-  depends_on = [helm_release.aws_lb_controller]
+output "get_node_ip_command" {
+  value       = "kubectl get nodes -o wide | grep -i external-ip"
+  description = "Command to get node external IP"
 }
