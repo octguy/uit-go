@@ -23,6 +23,15 @@ resource "aws_security_group" "alb" {
   }
 
   egress {
+    description = "To EKS pods"
+    from_port   = 8080
+    to_port     = 8083
+    protocol    = "tcp"
+    cidr_blocks = [var.vpc_cidr]
+  }
+
+  egress {
+    description = "Allow all outbound"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"

@@ -2,27 +2,6 @@
 echo Building Spring Boot services...
 
 REM ================================
-REM Copy required proto files
-REM ================================
-
-echo Copying proto files...
-
-REM Trip Service needs user.proto
-echo Copying user.proto for trip-service...
-copy "backend\shared-proto\user.proto" "backend\trip-service\src\main\proto\user.proto" /Y
-
-REM Driver Service placeholder (add proto dependencies when needed)
-REM copy "backend\shared-proto\xxx.proto" "backend\driver-service\src\main\proto\xxx.proto" /Y
-
-REM User Service placeholder (add proto dependencies when needed)  
-REM copy "backend\shared-proto\xxx.proto" "backend\user-service\src\main\proto\xxx.proto" /Y
-
-REM API Gateway placeholder (add proto dependencies when needed)
-REM copy "backend\shared-proto\xxx.proto" "backend\api-gateway\src\main\proto\xxx.proto" /Y
-
-echo Proto files copied successfully!
-
-REM ================================
 REM Build Spring Boot services
 REM ================================
 

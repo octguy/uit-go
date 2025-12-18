@@ -34,7 +34,7 @@ if errorlevel 1 (
 )
 
 REM Define services
-set SERVICES=api-gateway user-service trip-service driver-service driver-simulator
+set SERVICES=api-gateway user-service trip-service driver-service
 
 REM Build and push each service
 for %%s in (%SERVICES%) do (

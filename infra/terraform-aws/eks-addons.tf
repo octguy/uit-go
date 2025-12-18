@@ -213,14 +213,12 @@ resource "aws_iam_policy" "aws_lb_controller" {
       {
         Effect = "Allow"
         Action = [
-          "elasticloadbalancing:AddTags",
-          "elasticloadbalancing:RemoveTags"
+          "elasticloadbalancing:AddTags"
         ]
         Resource = [
-          "arn:aws:elasticloadbalancing:*:*:listener/net/*/*/*",
-          "arn:aws:elasticloadbalancing:*:*:listener/app/*/*/*",
-          "arn:aws:elasticloadbalancing:*:*:listener-rule/net/*/*/*",
-          "arn:aws:elasticloadbalancing:*:*:listener-rule/app/*/*/*"
+          "arn:aws:elasticloadbalancing:*:*:targetgroup/*",
+          "arn:aws:elasticloadbalancing:*:*:loadbalancer/app/*",
+          "arn:aws:elasticloadbalancing:*:*:loadbalancer/net/*"
         ]
       },
       {
