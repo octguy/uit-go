@@ -35,13 +35,10 @@ public class InternalController {
     @GetMapping("/auth/validate")
     public ResponseEntity<UserValidationResponse> validate(@RequestHeader("Authorization") String token) {
         try {
-            System.out.println("In validate of InternalController (User-service): " + token);
             UUID userId = UUID.fromString(jwtUtil.extractUserId(token));
             UserResponse user = userService.getUserById(userId);
             return ResponseEntity.ok(new UserValidationResponse(userId, user.getRole(), true));
-        }
-        catch (Exception e) {
-            System.out.println("Failed in validate of InternalController (User-service): " + e.getMessage());
+        } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new UserValidationResponse(null, null, false));
         }

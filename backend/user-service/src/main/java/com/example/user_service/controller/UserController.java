@@ -53,7 +53,6 @@ public class UserController {
     public ResponseEntity<?> registerDriver(@RequestBody RegisterDriverRequest request) {
         try {
             DriverResponse driver = driverService.createDriver(request);
-            System.out.println(driver.getId());
             return ResponseEntity.ok(driver);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of(

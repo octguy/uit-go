@@ -5,11 +5,13 @@ import com.example.driver_service.grpc.LocationRequest;
 import com.example.driver_service.grpc.LocationResponse;
 import com.example.driversimulator.entity.Point;
 import io.grpc.stub.StreamObserver;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
+@Slf4j
 public class DriverRunner {
 
     private final DriverLocationServiceGrpc.DriverLocationServiceStub asyncStub;
@@ -19,33 +21,29 @@ public class DriverRunner {
     }
 
     public void simulate(String driverId, List<Point> path, long delayMillis) {
-
-        // Response từ server
         StreamObserver<LocationResponse> responseObserver = new StreamObserver<>() {
             @Override
             public void onNext(LocationResponse value) {
-                System.out.println("Server ACK: " + value.getAllFields());
+                log.debug("Server ACK for driver {}: {}", driverId, value.getAllFields());
             }
 
             @Override
             public void onError(Throwable t) {
-                System.err.println("gRPC stream error: " + t.getMessage());
+                log.error("gRPC stream error for driver {}: {}", driverId, t.getMessage());
             }
 
             @Override
             public void onCompleted() {
-                System.out.println("Stream completed for driver " + driverId);
+                log.info("Stream completed for driver {}", driverId);
             }
         };
 
-        // Mở stream để gửi dữ liệu
         StreamObserver<LocationRequest> requestObserver =
                 asyncStub.sendLocation(responseObserver);
 
         new Thread(() -> {
             try {
                 for (Point p : path) {
-
                     LocationRequest req = LocationRequest.newBuilder()
                             .setDriverId(driverId)
                             .setLatitude(p.latitude())
@@ -54,14 +52,12 @@ public class DriverRunner {
                             .build();
 
                     requestObserver.onNext(req);
-
-                    System.out.println("Sent: " + p.latitude() + "/" + p.longitude());
+                    log.debug("Sent location for driver {}: {}/{}", driverId, p.latitude(), p.longitude());
 
                     Thread.sleep(delayMillis);
                 }
 
                 requestObserver.onCompleted();
-
             } catch (Exception e) {
                 requestObserver.onError(e);
             }

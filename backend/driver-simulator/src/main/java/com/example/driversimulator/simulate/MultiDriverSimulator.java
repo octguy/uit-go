@@ -3,12 +3,14 @@ package com.example.driversimulator.simulate;
 import com.example.driversimulator.client.DriverClient;
 import com.example.driversimulator.dto.DriverResponse;
 import com.example.driversimulator.entity.Point;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
 
 @Component
+@Slf4j
 public class MultiDriverSimulator {
 
     private final DriverClient driverClient;
@@ -21,27 +23,19 @@ public class MultiDriverSimulator {
     }
 
     public void simulateAllDrivers(List<Point> basePath, long delayMillis) {
-
-        // 1) Lấy danh sách driver ID
         List<String> driverIds = driverClient.getAllDrivers()
                 .stream()
                 .map(DriverResponse::getId)
                 .map(UUID::toString)
                 .toList();
 
-        System.out.println("Fetched driver IDs: " + driverIds);
+        log.info("Fetched {} driver IDs for simulation", driverIds.size());
 
-        // 2) Mỗi driver spawn thread + path riêng biệt
         for (String driverId : driverIds) {
-
             new Thread(() -> {
-                System.out.println("Starting simulation for driver " + driverId);
-
-                // Path riêng → offset từ path gốc
+                log.info("Starting simulation for driver {}", driverId);
                 List<Point> driverPath = generatePathWithOffset(basePath);
-
                 driverRunner.simulate(driverId, driverPath, delayMillis);
-
             }).start();
         }
     }

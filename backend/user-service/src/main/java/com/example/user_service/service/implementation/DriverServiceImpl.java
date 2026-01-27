@@ -12,7 +12,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -52,7 +51,7 @@ public class DriverServiceImpl implements IDriverService {
                 .email(request.getEmail())
                 .vehicleModel(driver.getVehicleModel())
                 .vehicleNumber(driver.getVehicleNumber())
-                .createdAt(LocalDateTime.now())
+                .createdAt(driver.getCreatedAt())
                 .build();
     }
 

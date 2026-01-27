@@ -10,6 +10,5 @@ public class DriverSimulatorApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(DriverSimulatorApplication.class, args);
-        System.out.println("Driver Simulator Service is running...");
 	}
 }

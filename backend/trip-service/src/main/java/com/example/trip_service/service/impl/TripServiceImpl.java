@@ -92,8 +92,6 @@ public class TripServiceImpl implements ITripService {
                 trip.setFare(request.getEstimatedFare());
                 trip.setStatus(TripStatus.SEARCHING_DRIVER);
 
-                System.out.println("Trip before save: " + trip.getId() + ", request: " + trip.getRequestedAt());
-
                 TripResponse tripResponse = getTripResponse(trip);
 
                 // Get nearby drivers
@@ -341,79 +339,51 @@ public class TripServiceImpl implements ITripService {
         DbContextHolder.setDbType("VN");
         try {
             return transactionTemplate.execute(status -> {
-
-                System.out.println("[VN] Checking trip " + id + " for driver " + driverId);
-
                 Trip trip = tripRepository.findById(id).orElse(null);
 
                 if (trip == null) {
-                    System.out.println("[VN] Trip not found: " + id);
                     throw new TripNotFoundException("VN-Trip not found with id: " + id);
                 }
 
-                System.out.println("[VN] Trip found with status = " + trip.getStatus());
-
                 if (trip.getStatus() != TripStatus.SEARCHING_DRIVER) {
-                    System.out.println("[VN] Trip is NOT available. Current status: " + trip.getStatus());
                     throw new TripNotAvailableException("VN-Trip is not available for acceptance");
                 }
 
-                // Check TTL
                 LocalDateTime now = LocalDateTime.now();
                 LocalDateTime expirationTime = trip.getRequestedAt().plusSeconds(15);
 
-                System.out.println("[VN] now=" + now + ", expireAt=" + expirationTime);
-
                 if (now.isAfter(expirationTime)) {
-                    System.out.println("[VN] Trip expired. now=" + now + ", expireAt=" + expirationTime);
                     throw new TripExpiredException("Trip notification has expired. This trip is no longer available for acceptance.");
                 }
 
                 trip.setDriverId(driverId);
                 trip.setStatus(TripStatus.ACCEPTED);
 
-                System.out.println("[VN] Trip accepted by driver " + driverId);
-
                 return getTripResponse(trip);
             });
         }
         catch (TripNotFoundException e) {
-            // Only try TH if trip was not found in VN
-            System.out.println("[VN] Trip not found, trying TH database...");
+            log.debug("Trip {} not found in VN shard, trying TH database", id);
 
             DbContextHolder.setDbType("TH");
             try {
                 return transactionTemplate.execute(status -> {
-
-                    System.out.println("[TH] Checking trip " + id + " for driver " + driverId);
-
                     Trip trip = tripRepository.findById(id)
-                            .orElseThrow(() -> {
-                                System.out.println("[TH] Trip not found: " + id);
-                                return new RuntimeException("Trip not found with id: " + id);
-                            });
-
-                    System.out.println("[TH] Trip found with status = " + trip.getStatus());
+                            .orElseThrow(() -> new RuntimeException("Trip not found with id: " + id));
 
                     if (trip.getStatus() != TripStatus.SEARCHING_DRIVER) {
-                        System.out.println("[TH] Trip NOT available. Current status: " + trip.getStatus());
                         throw new RuntimeException("Trip is not available for acceptance");
                     }
 
                     LocalDateTime now = LocalDateTime.now();
                     LocalDateTime expirationTime = trip.getRequestedAt().plusSeconds(15);
 
-                    System.out.println("[TH] now=" + now + ", expireAt=" + expirationTime);
-
                     if (now.isAfter(expirationTime)) {
-                        System.out.println("[TH] Trip expired. now=" + now + ", expireAt=" + expirationTime);
                         throw new RuntimeException("Trip notification has expired. This trip is no longer available for acceptance.");
                     }
 
                     trip.setDriverId(driverId);
                     trip.setStatus(TripStatus.ACCEPTED);
-
-                    System.out.println("[TH] Trip accepted by driver " + driverId);
 
                     return getTripResponse(trip);
                 });
@@ -422,8 +392,7 @@ public class TripServiceImpl implements ITripService {
             }
         }
         catch (TripExpiredException | TripNotAvailableException e) {
-            // Trip was found in VN but is expired or not available - don't try TH
-            System.out.println("[VN] Trip found but not acceptable: " + e.getMessage());
+            log.debug("Trip {} found in VN but not acceptable: {}", id, e.getMessage());
             DbContextHolder.clearDbType();
             throw new RuntimeException(e.getMessage());
         }
